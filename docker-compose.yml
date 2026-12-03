@@ -1,0 +1,16 @@
+# Optional. The local project uses SQLite so it runs without Docker.
+# Switch Prisma to PostgreSQL and point DATABASE_URL here when you want a server database.
+services:
+  db:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: shoppingplace
+      POSTGRES_PASSWORD: shoppingplace
+      POSTGRES_DB: shoppingplace
+    volumes:
+      - shoppingplace_pg:/var/lib/postgresql/data
+
+volumes:
+  shoppingplace_pg:

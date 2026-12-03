@@ -1,0 +1,358 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// SQLite keeps the first setup runnable on a machine without Postgres.
+// Status fields are strings validated in application code so the same schema
+// can move to PostgreSQL by changing the provider and DATABASE_URL.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  customer     Customer?
+  agent        Agent?
+}
+
+model Customer {
+  id        String        @id @default(cuid())
+  userId    String        @unique
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addresses Address[]
+  orders    ParentOrder[]
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  label      String
+  name       String
+  phone      String
+  lines      String
+  createdAt  DateTime @default(now())
+}
+
+model AgentApplication {
+  id           String                @id
+  businessName String
+  contact      String
+  mobile       String
+  email        String
+  city         String
+  state        String
+  description  String
+  gstin        String?
+  status       String
+  submittedAt  DateTime
+  reason       String?
+  categories   ApplicationCategory[]
+  agent        Agent?
+}
+
+model ApplicationCategory {
+  applicationId String
+  category      String
+  application   AgentApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@id([applicationId, category])
+}
+
+model Agent {
+  id              String           @id
+  userId          String?          @unique
+  user            User?            @relation(fields: [userId], references: [id])
+  applicationId   String?          @unique
+  application     AgentApplication? @relation(fields: [applicationId], references: [id])
+  businessName    String
+  contact         String
+  mobile          String
+  email           String
+  city            String
+  state           String
+  status          String
+  gstin           String?
+  rateOverride    Decimal?
+  payoutMode      String           @default("BANK")
+  payoutDetail    String           @default("")
+  accountName     String?
+  accountNumber   String?
+  bankName        String?
+  ifsc            String?
+  upiId           String?
+  termsAcceptedAt DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  categories      AgentCategory[]
+  products        Product[]
+  childOrders     ChildOrder[]
+  payouts         Payout[]
+  recoveries      Recovery[]
+  activation      ActivationToken?
+}
+
+model AgentCategory {
+  agentId  String
+  category String
+  agent    Agent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@id([agentId, category])
+}
+
+model ActivationToken {
+  id        String    @id @default(cuid())
+  agentId   String    @unique
+  agent     Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  blurb    String
+  image    String
+  tint     String
+  products Product[]
+}
+
+model Product {
+  id           String             @id
+  slug         String             @unique
+  name         String
+  price        Decimal
+  stock        Int
+  brand        String
+  categoryId   String
+  category     Category           @relation(fields: [categoryId], references: [id])
+  sellerType   String
+  agentId      String?
+  agent        Agent?             @relation(fields: [agentId], references: [id])
+  rating       Decimal            @default(0)
+  reviewCount  Int                @default(0)
+  tone         String             @default("")
+  description  String
+  status       String
+  listed       Boolean            @default(false)
+  topSeller    Boolean            @default(false)
+  createdAt    DateTime
+  submittedAt  DateTime?
+  reason       String?
+  images       ProductImage[]
+  specs        ProductSpec[]
+  reviews      Review[]
+  revision     ProductRevision?
+  orderLines   OrderLine[]
+  featuredIn   FeaturedProduct[]
+  collectionItems CollectionItem[]
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  src       String
+  alt       String
+  position  Int
+}
+
+model ProductSpec {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label     String
+  value     String
+  position  Int
+}
+
+model Review {
+  id        String   @id
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  author    String
+  rating    Int
+  title     String
+  text      String
+  date      DateTime
+  hidden    Boolean  @default(false)
+}
+
+model ProductRevision {
+  id        String  @id @default(cuid())
+  productId String  @unique
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String
+  summary   String
+  price     Decimal
+}
+
+model StoreSettings {
+  id                    String            @id @default("default")
+  brandName             String
+  commissionPercent     Decimal
+  holdDays              Int
+  priceThresholdPercent Decimal
+  coolingPeriodDays     Int
+  showOutOfStock        Boolean           @default(true)
+  banners               Banner[]
+  featured              FeaturedProduct[]
+  collections           Collection[]
+}
+
+model Banner {
+  id         String        @id
+  settingsId String
+  settings   StoreSettings @relation(fields: [settingsId], references: [id], onDelete: Cascade)
+  eyebrow    String
+  title      String
+  text       String
+  cta        String
+  href       String
+  image      String
+  imageAlt   String
+  position   Int
+}
+
+model FeaturedProduct {
+  settingsId String
+  productId  String
+  position   Int
+  settings   StoreSettings @relation(fields: [settingsId], references: [id], onDelete: Cascade)
+  product    Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([settingsId, productId])
+}
+
+model Collection {
+  id         String           @id
+  settingsId String
+  settings   StoreSettings    @relation(fields: [settingsId], references: [id], onDelete: Cascade)
+  eyebrow    String
+  title      String
+  position   Int
+  items      CollectionItem[]
+}
+
+model CollectionItem {
+  collectionId String
+  productId    String
+  position     Int
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, productId])
+}
+
+model PromoCode {
+  code           String  @id
+  kind           String
+  flatAmount     Decimal?
+  percent        Decimal?
+  minMerchandise Decimal?
+  agentName      String?
+  label          String
+  active         Boolean @default(true)
+}
+
+model ParentOrder {
+  id                  String       @id
+  customerId          String?
+  customer            Customer?    @relation(fields: [customerId], references: [id])
+  placedAt            DateTime
+  customerName        String
+  customerEmail       String
+  customerPhone       String
+  status              String
+  paymentId           String?
+  captureState        String
+  promo               String?
+  merchandise         Decimal
+  discount            Decimal
+  shipping            Decimal
+  total               Decimal
+  refunded            Decimal      @default(0)
+  razorpayFee         Decimal?
+  settlementDate      DateTime?
+  settlementReference String?
+  children            ChildOrder[]
+}
+
+model ChildOrder {
+  id            String      @id
+  parentId      String
+  parent        ParentOrder @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  agentId       String?
+  agent         Agent?      @relation(fields: [agentId], references: [id])
+  seller        String
+  sellerType    String
+  status        String
+  shippingShare Decimal
+  shipName      String
+  shipPhone     String
+  shipAddress   String
+  courier       String?
+  tracking      String?
+  dispatchDate  DateTime?
+  lines         OrderLine[]
+  payout        Payout?
+}
+
+model OrderLine {
+  id           String     @id @default(cuid())
+  childId      String
+  child        ChildOrder @relation(fields: [childId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      Product?   @relation(fields: [productId], references: [id])
+  name         String
+  qty          Int
+  gross        Decimal
+  discount     Decimal
+  base         Decimal
+  refundedBase Decimal    @default(0)
+  commission   Decimal?
+  lineNet      Decimal?
+}
+
+model Payout {
+  id            String     @id
+  agentId       String
+  agent         Agent      @relation(fields: [agentId], references: [id])
+  childId       String     @unique
+  child         ChildOrder @relation(fields: [childId], references: [id])
+  orderId       String
+  captureDate   DateTime
+  holdUntil     DateTime
+  status        String
+  gross         Decimal
+  discount      Decimal
+  base          Decimal
+  rate          Decimal
+  commission    Decimal
+  shippingShare Decimal
+  net           Decimal
+  payoutDate    DateTime?
+  mode          String?
+  utr           String?
+  note          String?
+}
+
+model Recovery {
+  id      String  @id
+  agentId String
+  agent   Agent   @relation(fields: [agentId], references: [id])
+  orderId String
+  amount  Decimal
+  status  String
+  reason  String
+}
