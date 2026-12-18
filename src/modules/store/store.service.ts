@@ -51,6 +51,14 @@ export async function storeHome() {
   };
 }
 
+export async function subscribeNewsletter(email: string) {
+  const normalized = email.trim().toLowerCase();
+  const existing = await prisma.newsletterSubscriber.findUnique({ where: { email: normalized } });
+  if (existing) return { email: existing.email, alreadySubscribed: true };
+  const created = await prisma.newsletterSubscriber.create({ data: { email: normalized } });
+  return { email: created.email, alreadySubscribed: false };
+}
+
 async function categories() {
   const rows = await prisma.category.findMany({ orderBy: { name: "asc" } });
   return rows.map((category) => ({

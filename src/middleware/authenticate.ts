@@ -41,6 +41,15 @@ export function authenticate(req: Request, _res: Response, next: NextFunction) {
   }
 }
 
+export function optionalAuth(req: Request, _res: Response, next: NextFunction) {
+  const header = req.header("authorization");
+  if (!header?.startsWith("Bearer ")) {
+    next();
+    return;
+  }
+  authenticate(req, _res, next);
+}
+
 export function requireRole(...roles: string[]) {
   return (req: Request, _res: Response, next: NextFunction) => {
     if (!req.auth) {

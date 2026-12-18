@@ -1,7 +1,9 @@
 import { Router } from "express";
+import { z } from "zod";
 import { asyncHandler } from "../../lib/async-handler";
 import { sendData } from "../../lib/http";
-import { storeHome } from "./store.service";
+import { validateBody } from "../../middleware/validate";
+import { storeHome, subscribeNewsletter } from "./store.service";
 
 export const storeRouter = Router();
 
@@ -32,5 +34,14 @@ storeRouter.get(
         slugs: collection.products.map((product) => product.slug),
       })),
     });
+  }),
+);
+
+storeRouter.post(
+  "/newsletter",
+  validateBody(z.object({ email: z.string().trim().email() })),
+  asyncHandler(async (req, res) => {
+    const result = await subscribeNewsletter(req.body.email);
+    sendData(res, result, result.alreadySubscribed ? 200 : 201);
   }),
 );

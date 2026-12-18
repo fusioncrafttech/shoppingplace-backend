@@ -64,6 +64,15 @@ export async function login(email: string, password: string) {
   if (!user) throw new HttpError(401, "Invalid email or password.", "INVALID_CREDENTIALS");
   const matches = await bcrypt.compare(password, user.passwordHash);
   if (!matches) throw new HttpError(401, "Invalid email or password.", "INVALID_CREDENTIALS");
+  if (user.role === Role.AGENT) {
+    const agent = await prisma.agent.findUnique({ where: { userId: user.id } });
+    if (!agent || agent.status === AccountStatus.SUSPENDED) {
+      throw new HttpError(403, "This agent account is suspended.", "ACCOUNT_SUSPENDED");
+    }
+    if (agent.status !== AccountStatus.ACTIVE) {
+      throw new HttpError(403, "Activate the account from the setup link before signing in.", "PENDING_ACTIVATION");
+    }
+  }
   return { token: signUser(user), user: await publicUser(user.id) };
 }
 
