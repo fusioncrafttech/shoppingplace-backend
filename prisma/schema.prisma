@@ -2,11 +2,9 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// SQLite keeps the first setup runnable on a machine without Postgres.
-// Status fields are strings validated in application code so the same schema
-// can move to PostgreSQL by changing the provider and DATABASE_URL.
+// Status fields are strings validated in application code.
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
