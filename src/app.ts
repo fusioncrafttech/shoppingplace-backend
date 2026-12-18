@@ -42,3 +42,29 @@ export function createApp() {
   app.use(errorHandler);
   return app;
 }
+
+function startupErrorApp(error: unknown) {
+  const app = express();
+  const message = error instanceof Error ? error.message : "Startup failed";
+  console.error(error);
+  app.use((_req, res) => {
+    res.status(500).json({
+      error: {
+        code: "STARTUP_FAILED",
+        message,
+      },
+    });
+  });
+  return app;
+}
+
+const app = (() => {
+  try {
+    return createApp();
+  } catch (error) {
+    return startupErrorApp(error);
+  }
+})();
+
+export default app;
+module.exports = app;
