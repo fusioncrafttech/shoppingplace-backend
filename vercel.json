@@ -1,6 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
   "functions": {
+    "api/index.ts": {
+      "includeFiles": "{node_modules/.prisma/client/**,node_modules/@prisma/client/**,node_modules/swagger-ui-dist/**}"
+    },
     "src/server.ts": {
       "includeFiles": "{node_modules/.prisma/client/**,node_modules/@prisma/client/**,node_modules/swagger-ui-dist/**}"
     }
