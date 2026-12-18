@@ -2,13 +2,14 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import swaggerUi from "swagger-ui-express";
-import { corsOrigins } from "./config/env";
-import { openApiDocument } from "./docs/openapi";
-import { errorHandler } from "./middleware/error-handler";
-import { notFound } from "./middleware/not-found";
-import { apiRouter } from "./routes";
 
 export function createApp() {
+  const { corsOrigins } = require("./config/env") as typeof import("./config/env");
+  const { openApiDocument } = require("./docs/openapi") as typeof import("./docs/openapi");
+  const { errorHandler } = require("./middleware/error-handler") as typeof import("./middleware/error-handler");
+  const { notFound } = require("./middleware/not-found") as typeof import("./middleware/not-found");
+  const { apiRouter } = require("./routes") as typeof import("./routes");
+
   const app = express();
   app.disable("x-powered-by");
 
