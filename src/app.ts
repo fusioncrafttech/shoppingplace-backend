@@ -12,6 +12,10 @@ export function createApp() {
   const app = express();
   app.disable("x-powered-by");
 
+  app.get("/", (_req, res) => {
+    res.json({ data: { service: "shoppingplace-backend", health: "/api/health", docs: "/api/docs" } });
+  });
+
   app.get("/api/docs.json", (_req, res) => {
     res.json(openApiDocument);
   });
